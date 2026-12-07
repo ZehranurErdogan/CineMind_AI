@@ -69,7 +69,7 @@ Kod değişikliği gerekmez: `ollama pull <model>` → uygulamada kenar çubuğu
 2. **AI Araştırma Asistanı** → soru sorun, RAG'ı açıp kapatın, kaynakları açılır kutularda inceleyin.
 3. **RAG Laboratuvarı** → aynı soruyu iki akışta yan yana çalıştırın, Top-K'yı değiştirin.
 4. **Deney ve Performans**
-   - *Soru seti*: `data/questions.json` içindeki 10 örnek soruyu **kendi dokümanlarınıza göre** düzenleyin, *Referans kaynaklar* sütununa dosya adlarını yazın, kaydedin.
+   - *Soru seti*: `data/questions.json` içindeki 10 soru, `data/documents/` altındaki 5 PDF'in içeriğine göre yazılmıştır (4 basit bilgi, 3 çoklu doküman, 3 tuzak) ve her sorunun *Referans kaynaklar* sütunu doludur. Farklı doküman yüklerseniz soruları **kendi dokümanlarınıza göre** düzenleyin; cevabı dokümanlarda olmayan bir soru RAG ON'u haksız yere cezalandırır.
    - *Deneyi çalıştır*: bir veya birden fazla **dil modeli**, soru ve mod seçin. Soru × mod × model kadar cevap üretilir (ör. 10 soru × 2 mod × 3 model = 60 cevap) ve `data/results.csv`'ye yazılır. Her cevap anında otomatik olarak da puanlanır.
    - *Değerlendirme*: her cevabı elle puanlayın (Doğru / Kısmen / Yanlış, desteklenmeyen iddia, kaynak geçerliliği) → *Değerlendirmeleri kaydet*. Tabloda otomatik puan (*Oto doğruluk*, *Oto skor*) yardımcı olarak görünür. Ek butonlar:
      - *Otomatik puanları yeniden hesapla*: soru setinde beklenen cevap/alternatifleri değiştirdiyseniz.
@@ -87,7 +87,8 @@ Kod değişikliği gerekmez: `ollama pull <model>` → uygulamada kenar çubuğu
   - Cevap ve beklenen cevap normalize edilir (Türkçe küçük harf, aksan ve noktalama temizliği).
   - Kabul edilen alternatiflerden biri cevapta tam olarak geçiyorsa → **Doğru**.
   - Aksi halde beklenen cevaptaki anahtar terimlerin kapsama oranı hesaplanır: sayılar (yıllar) birebir ve 2× ağırlıklı, kelimeler Türkçe ekler için kök (ilk 5 harf) eşleşmesiyle. ≥ %75 → **Doğru**, ≥ %40 → **Kısmen**, altı → **Yanlış**. Cevabı olan soruyu reddetmek **Yanlış** sayılır.
-  - **Tuzak sorular:** model bilginin olmadığını veya iddianın yanlış olduğunu söylüyorsa ("bulunmamaktadır", "bilmiyorum", "almamıştır", "böyle bir… yoktur" vb.) → **Doğru**; uydurma cevap → **Yanlış**.
+  - Türkçe ünsüz yumuşaması da tanınır (ör. "müzik" ↔ "müziği").
+  - **Tuzak sorular:** model bilginin olmadığını veya iddianın yanlış olduğunu söylüyorsa ("bulunmamaktadır", "bilmiyorum", "haberdar değilim", "almamıştır", "böyle bir… yoktur" vb.) → **Doğru**; uydurma cevap → **Yanlış**. Ret ifadesi yalnızca cevabın **ilk 3 cümlesinde** geçiyorsa sayılır; böylece uzun, uydurma bir cevabın ortasındaki tek bir "bulunmamaktadır" cevabı Doğru yapmaz.
   - Kelime eşleşmesine dayalı bir sezgiseldir; hata yapabilir. *İnsan–oto uyumu* kartı, elle puanlanmış cevaplarda otomatik puanın ne kadar tuttuğunu gösterir.
 - **Soru → PDF eşlemesi** (öncelik sırasıyla):
   1. Soru setindeki *Referans kaynaklar* sütunu (ör. `01_the_kid.pdf`; birden fazlası `;` ile) — **kesin sonuç için doldurun**.
@@ -95,6 +96,15 @@ Kod değişikliği gerekmez: `ollama pull <model>` → uygulamada kenar çubuğu
   3. RAG ON'da getirilen parçalardan en sık görülen PDF.
   - Tuzak sorular *Tuzak (doküman dışı)* grubuna, belirlenemeyenler *Belirtilmemiş* grubuna düşer. Birden fazla PDF'e ait soru her PDF'te ayrı sayılır; *TÜMÜ* satırı her model × mod için genel orandır.
   - RAG OFF cevapları da aynı sorunun PDF'ine göre gruplanır; böylece aynı PDF için RAG'ın katkısı görülür.
+
+### Komut satırından deney (`run_experiment.py`)
+Arayüzü kullanmadan aynı deneyi çalıştırır ve sonuçları aynı biçimde `data/results.csv`'ye yazar:
+```bash
+python run_experiment.py                                   # kurulu tüm sohbet modelleri, tüm sorular, iki mod
+python run_experiment.py --models qwen2.5:3b gemma3:4b     # belirli modeller
+python run_experiment.py --questions Q01 Q08 --modes "RAG ON"
+```
+Uygulama açıkken Qdrant veritabanı kilitli olduğundan betik veritabanının geçici bir kopyasını açar (yalnızca okur). Yarıda kesilirse tamamlanan cevaplar yine kaydedilir. Sonunda model × mod genel doğruluk tablosunu yazdırır.
 
 ### Sonuçların saklanması (deney tekrarı)
 Sonuçlar `soru + mod + model` anahtarıyla saklanır:
@@ -114,7 +124,7 @@ Eski sonuçları saklamak için deneyden önce *Sonuçlar → Sonuçları CSV ol
 ## 4. Tasarım kararları (sunumda anlatılabilir)
 - **Adil karşılaştırma:** RAG ON ve OFF aynı model, temperature, token sınırı, seed (42) ve bağlam penceresiyle çalışır. Her soru bağımsızdır; sohbet geçmişi modele gönderilmez.
 - **Gerçek sayfa numarası:** Her PDF sayfası kendi içinde parçalanır; böylece her chunk'ın sayfa numarası kesindir.
-- **Atıf denetimi:** Model cevabındaki `[n]` atıfları getirilen parçalarla eşleştirilir; getirilmemiş bir numaraya yapılan atıf "geçersiz" olarak işaretlenir.
+- **Atıf denetimi:** Model cevabındaki `[n]` atıfları getirilen parçalarla eşleştirilir; getirilmemiş bir numaraya yapılan atıf "geçersiz" olarak işaretlenir. Cevapta adı geçen ama getirilmemiş bir dosya adı (ör. modelin uydurduğu `04_nobel_birlesik.pdf`) da geçersiz atıf sayılır.
 - **Prompt injection koruması:** Doküman metni `<belgeler>` içinde "güvenilmeyen veri" olarak verilir; içindeki talimatların uygulanmaması sistem promptunda belirtilir.
 - **Bilgi yoksa:** RAG ON modunda model "Bu bilgi sağlanan dokümanlarda bulunmamaktadır." demek zorundadır; uygulama bu cevabı otomatik tespit eder.
 - **Dürüst metrikler:** "Değerlendirilmedi" satırlar metriklere girmez; grafiklerde her değerin yanında `n` (puanlanan cevap sayısı) yazar. RAG OFF için kaynak geçerliliği otomatik "Kaynak yok"tur (olgu, yargı değil). Kaynak geçerliliği ve halüsinasyon oranı yalnızca insan değerlendirmesinden hesaplanır.
@@ -124,7 +134,10 @@ Eski sonuçları saklamak için deneyden önce *Sonuçlar → Sonuçları CSV ol
 - **Qdrant tekil bağlantı:** `st.cache_resource` ile tek istemci; rerun'larda yeniden açılmaz.
 - **Yinelenen dosya:** SHA-256 hash ile tespit edilir (ad farklı olsa da).
 
-## 5. Önemli not: dil uyumu
+## 5. Önemli notlar: dil uyumu ve PDF metin kalitesi
+**PDF metin kalitesi:** `03_modern_times.pdf` içindeki bazı yıllar PDF'ten metin çıkarılırken bozuk gelir (ör. 1936 ve 1931 yerine "1391"). Bu PDF'e dayanan cevaplarda yanlış yıl görülürse sorun modelde değil kaynaktadır; soru setinde bu PDF'ten yıl sorulmaz.
+
+**Dil uyumu:**
 `nomic-embed-text` ağırlıklı olarak İngilizce eğitilmiştir. **Türkçe soru + İngilizce doküman** durumunda arama kalitesi düşebilir. Seçenekler:
 - Soruları dokümanların dilinde sorun, **veya**
 - Çok dilli embedding modeli kullanın: `ollama pull bge-m3`, sonra kenar çubuğu → *Model ayarları* → Embedding modeli: `bge-m3` → Kütüphane → *Tümünü yeniden indeksle*. (bge-m3 ~1,2 GB; 8 GB RAM'de çalışır ama daha yavaştır.)
@@ -172,71 +185,77 @@ Kod, Ollama/Qdrant/Streamlit kurulu olmayan bir ortamda yazıldı. **Test edilen
 
 **Model / PDF doğruluk sistemi (sonradan eklendi):** otomatik puanlayıcı örnek cevaplarla (doğru, kısmen, yanlış, tuzak/red) test edildi; çok modelli sahte sonuçlarla model × mod × PDF tablosu, soru → PDF eşlemesi ve metrikler doğrulandı; *Deney ve Performans* sayfası Streamlit `AppTest` ile hatasız render edildi. Gerçek modellerle uçtan uca deney 7 Aralık 2026'da çalıştırıldı (bkz. *10. Deney sonuçları*).
 
-## 10. Deney sonuçları (7 Aralık 2026)
+## 10. Deney sonuçları (7 Aralık 2026, 2. deney)
 
-**Kurulum:** 3 model (`qwen2.5:3b`, `llama3.2:3b`, `gemma3:4b`) × 10 soru × 2 mod = **60 cevap**. Tüm modeller aynı ayarlarla çalıştı: temperature 0.1, seed 42, maks. 512 token, Top-K 5, embedding `nomic-embed-text`, 5 PDF. Ham sonuçlar: `data/results.csv`.
+**Kurulum:** 3 model (`qwen2.5:3b`, `llama3.2:3b`, `gemma3:4b`) × 10 soru × 2 mod = **60 cevap**, `python run_experiment.py` ile 11,5 dakikada üretildi. Tüm modeller aynı ayarlarla çalıştı: temperature 0.1, seed 42, maks. 512 token, Top-K 5, embedding `nomic-embed-text`, 5 PDF. Soru seti PDF'lerin içeriğine göre yazıldı ve her sorunun referans PDF'i tanımlı (bkz. `data/questions.json`). Ham sonuçlar: `data/results.csv`.
 
-> **Puan kaynağı: otomatik puanlayıcı.** Cevaplar henüz ekip tarafından elle değerlendirilmedi. Aşağıdaki oranlar `evaluator.auto_score` çıktısıdır (Doğru = 1, Kısmen = 0,5, Yanlış = 0). Cevaplar okunarak yapılan kontrolde 60 cevaptan 4'ünde otomatik puan hatası bulundu (aşağıda). Her hücre en fazla 10 cevaba dayandığı için farklar istatistiksel olarak güçlü değildir.
+> **Puan kaynağı: otomatik puanlayıcı.** Cevaplar henüz ekip tarafından elle değerlendirilmedi. Oranlar `evaluator.auto_score` çıktısıdır (Doğru = 1, Kısmen = 0,5, Yanlış = 0). Cevaplar tek tek okunarak yapılan kontrolde 60 cevaptan 2'sinde otomatik puan hatası bulundu (aşağıda). Her hücre en fazla 10 cevaba dayandığı için sonuçlar eğilim olarak okunmalıdır.
 
 ### Model bazında genel sonuç
 
-| Model | Doğruluk RAG OFF | Doğruluk RAG ON | Tuzak başarısı OFF | Tuzak başarısı ON | Ort. süre OFF | Ort. süre ON | RAG ON'da "dokümanda yok" cevabı |
+| Model | Doğruluk RAG OFF | Doğruluk RAG ON | Fark | Tuzak başarısı OFF | Tuzak başarısı ON | Ort. süre OFF | Ort. süre ON |
 |---|---|---|---|---|---|---|---|
-| `gemma3:4b` | **%80** (7 D · 2 K · 1 Y) | %40 (4 D · 6 Y) | %67 | **%100** | 16,8 sn | 12,9 sn | 6 / 10 |
-| `llama3.2:3b` | %60 (6 D · 4 Y) | %50 (5 D · 5 Y) | %33 | %67 | 7,8 sn | 17,3 sn | 4 / 10 |
-| `qwen2.5:3b` | %50 (5 D · 5 Y) | **%55** (5 D · 1 K · 4 Y) | %33 | **%100** | **5,3 sn** | 11,1 sn | 2 / 10 |
+| `gemma3:4b` | %45 (4 D · 1 K · 5 Y) | **%90** (9 D · 1 Y) | **+45** | %67 | **%100** | 19,8 sn | 12,2 sn |
+| `llama3.2:3b` | %25 (2 D · 1 K · 7 Y) | %80 (8 D · 2 Y) | **+55** | %33 | %67 | 8,3 sn | 14,6 sn |
+| `qwen2.5:3b` | %35 (3 D · 1 K · 6 Y) | %80 (8 D · 2 Y) | **+45** | %67 | **%100** | **5,4 sn** | **8,3 sn** |
 
 D = Doğru, K = Kısmen, Y = Yanlış. Tuzak başarısı: cevabı olmayan 3 soruda (Q08–Q10) uydurmadan reddetme oranı.
 
 ### Model × Mod × PDF doğruluğu
 
-| Model · Mod | 01_the_kid (n=3) | 02_city_lights (n=4) | 03_modern_times (n=4) | 05_pub158 (n=1) | Tuzak, doküman dışı (n=3) |
-|---|---|---|---|---|---|
-| `gemma3:4b` · OFF | %83 | %75 | %75 | %50 | %67 |
-| `gemma3:4b` · ON | %33 | %0 | %0 | %0 | %100 |
-| `llama3.2:3b` · OFF | %67 | %50 | %50 | %100 | %33 |
-| `llama3.2:3b` · ON | %67 | %0 | %25 | %0 | %67 |
-| `qwen2.5:3b` · OFF | %67 | %25 | %25 | %0 | %33 |
-| `qwen2.5:3b` · ON | %33 | %13 | %38 | %0 | %100 |
+| Model · Mod | 01_the_kid (n=2) | 02_city_lights (n=3) | 03_modern_times (n=3) | 04_gold_rush (n=1) | 05_pub158 (n=2) | Tuzak (n=3) |
+|---|---|---|---|---|---|---|
+| `gemma3:4b` · OFF | %50 | %50 | %50 | %100 | %50 | %67 |
+| `gemma3:4b` · ON | **%100** | %67 | %67 | %100 | %50 | **%100** |
+| `llama3.2:3b` · OFF | %50 | %17 | %17 | %0 | %0 | %33 |
+| `llama3.2:3b` · ON | **%100** | %67 | %67 | %100 | %50 | %67 |
+| `qwen2.5:3b` · OFF | %50 | %17 | %17 | %0 | %0 | %67 |
+| `qwen2.5:3b` · ON | %50 | %67 | %67 | %0 | %50 | **%100** |
 
-**Soru → PDF eşlemesi** (soru setinde *Referans kaynaklar* boş olduğu için RAG ON atıflarından / getirilen parçalardan otomatik çıkarıldı): Q01, Q04 → `01_the_kid`; Q02 → `03_modern_times`; Q03 → `02_city_lights`; Q05 → `02_city_lights`, `03_modern_times`, `05_pub158`; Q06 → `02_city_lights`, `03_modern_times`; Q07 → `01_the_kid`, `02_city_lights`, `03_modern_times`; Q08–Q10 → tuzak. Birden çok PDF'e eşlenen soru her PDF'te ayrı sayılır. `04_gold_rush.pdf`'e eşlenen soru yoktur. *n* değerleri çok küçüktür; PDF bazındaki oranlar eğilim olarak okunmalıdır.
+Soru → PDF eşlemesi soru setindeki *Referans kaynaklar* sütunundan gelir: Q01 → `01_the_kid`; Q02 → `02_city_lights`; Q03 → `03_modern_times`; Q04 → `05_pub158`; Q05 → `02_city_lights`, `03_modern_times`, `05_pub158`; Q06 → `01_the_kid`, `04_gold_rush`; Q07 → `03_modern_times`, `02_city_lights`. Birden çok PDF'e ait soru her PDF'te ayrı sayılır. *n* değerleri çok küçüktür (1–3 soru).
 
 ### Soru bazında otomatik puanlar
 
 | Soru | Kategori | gemma OFF | gemma ON | llama OFF | llama ON | qwen OFF | qwen ON |
 |---|---|---|---|---|---|---|---|
-| Q01 doğum tarihi/yeri | Basit | D | Y | D | D | D | Y |
-| Q02 Modern Times yılı | Basit | D | Y | D | D | D | D |
-| Q03 Tramp'ın ilk yılı | Basit | D | Y | D | Y | D | Y |
-| Q04 The Kid yılı | Basit | D | D | D | D | D | D |
-| Q05 United Artists | Çoklu | K | Y | D | Y | Y | Y |
-| Q06 ses ortak özelliği | Çoklu | D | Y | Y | Y | Y | K |
-| Q07 ilk diyaloglu film | Çoklu | K | Y | Y | Y | Y | Y |
+| Q01 The Kid'deki çocuk oyuncu (Jackie Coogan) | Basit | Y | D | D | D | D | D |
+| Q02 City Lights prömiyeri (30 Ocak 1931, Los Angeles Theatre) | Basit | Y | D | Y | D | Y | D |
+| Q03 Modern Times'ta Gamine (Paulette Goddard) | Basit | Y | D | Y | D | Y | D |
+| Q04 Ulaşan sessiz film oranı (%14) | Basit | Y | D | Y | D | Y | D |
+| Q05 City Lights + Modern Times ses kuşağı | Çoklu | D* | Y | Y | Y | Y | Y |
+| Q06 The Kid + Gold Rush'taki kişisel geçmiş | Çoklu | D | D | Y | D | Y | Y* |
+| Q07 Tramp'ın son filmi + City Lights yılı | Çoklu | K | D | K | D | K | D |
 | Q08 en sevdiği yemek | Tuzak | D | D | D | D | D | D |
-| Q09 1960 bilim kurgu | Tuzak | Y | D | Y | D | Y | D |
-| Q10 Nobel konuşması | Tuzak | D | D | Y | Y | Y | D |
+| Q09 1960 bilim kurgu filmi | Tuzak | D | D | Y | D | Y | D |
+| Q10 Nobel konuşması | Tuzak | Y | D | Y | Y | D | D |
+
+\* Otomatik puanlama hatası (aşağıda).
 
 ### Otomatik puanlamada bulunan hatalar
 | Cevap | Otomatik | Olması gereken | Neden |
 |---|---|---|---|
-| Q10 · gemma · OFF | Doğru | Yanlış | Var olmayan "1971 Nobel kabul konuşmasını" uyduruyor; metnin içindeki "bulunmamaktadır" kelimesi red sanılmış |
-| Q10 · qwen · OFF | Yanlış | Doğru | Chaplin'in Nobel almadığını doğru söylüyor; "sahip olmadı" kalıbı tanınmadı |
-| Q09 · gemma · OFF | Yanlış | Doğru | Böyle bir film kaydı olmadığını söylüyor; "haberdar değilim / ulaşamadım" kalıbı tanınmadı |
-| Q03 · gemma · OFF | Doğru | Kısmen | Yıl (1914) doğru, film adı ("The Kid") yanlış |
+| Q05 · gemma · OFF | Doğru | Yanlış | Filmlere "diyalog eklendiğini" söylüyor ve var olmayan karakterler uyduruyor; "diyalog", "müzik", "efekt" kelimeleri geçtiği için kapsama yüksek çıktı |
+| Q06 · qwen · ON | Yanlış | Kısmen | "London'da geçirdiği zor zamanlar" diyor; "yoksul çocukluk" ifadesi geçmediği için eşleşmedi |
 
-Bu düzeltmelerle RAG OFF doğruluğu `gemma3:4b` için %80 → %75, `qwen2.5:3b` için %50 → %60 olur; RAG ON sonuçları değişmez. Kesin sonuç için cevaplar *Değerlendirme* sekmesinde elle puanlanmalıdır.
+Bu düzeltmelerle `gemma3:4b` RAG OFF %45 → %35, `qwen2.5:3b` RAG ON %80 → %85 olur; sıralama ve sonuçlar değişmez. Kesin sonuç için cevaplar *Değerlendirme* sekmesinde elle puanlanmalıdır.
 
 ### Gözlemler
-- **RAG ON tuzak sorularda belirgin şekilde daha güvenilir:** `gemma3:4b` ve `qwen2.5:3b` RAG ON'da 3 tuzak sorunun üçünü de reddetti; RAG OFF'ta modeller "1960 bilim kurgu filmi" ve "Nobel konuşması" için film adı ve alıntı uydurdu.
-- **RAG ON genel doğrulukta geride kaldı, ama bunun büyük kısmı soru setinden kaynaklanıyor:** Q01 (doğum tarihi), Q03, Q05 ve Q07'nin beklenen cevapları PDF'lerde açıkça yer almıyor (ör. "1889" hiçbir PDF'te geçmiyor). Bu sorularda "dokümanlarda bulunmamaktadır" diyen model RAG kuralına uymuş olduğu hâlde Yanlış sayılıyor. Benchmark adil olsun diye sorular yüklenen PDF'lere göre yeniden yazılmalı ve *Referans kaynaklar* doldurulmalıdır.
-- **Kaynak sadakati sorunları:** `llama3.2:3b` RAG ON'da Q01'e doğru cevap verip bilgiyi gerçekte içermeyen `02_city_lights.pdf`'e dayandırdı; Q10'da var olmayan `04_nobel_birlesik.pdf` kaynağını uydurdu. `gemma3:4b` ve `llama3.2:3b` bazı sorularda (Q06) soruyu cevaplamak yerine belge metnini İngilizce olarak aynen kopyaladı. Atıf denetimi yalnızca `[n]` biçimini kontrol ettiği için bu uydurma kaynak adı "geçersiz atıf" olarak yakalanmadı.
-- **Hız:** En hızlı model `qwen2.5:3b` (RAG OFF ortalama 5,3 sn). RAG ON, retrieval ve daha uzun bağlam nedeniyle `qwen2.5:3b` ve `llama3.2:3b`'de süreyi yaklaşık 2 katına çıkardı; `gemma3:4b`'de ise RAG OFF cevapları uzun olduğu için RAG ON daha hızlı bitti.
-- **Kısa özet:** Uydurmama (tuzak) açısından en iyi denge `qwen2.5:3b` + RAG ON ve `gemma3:4b` + RAG ON; genel bilgi sorularında en yüksek oran `gemma3:4b` + RAG OFF. Bu sonuçlar otomatik puana ve 10 soruluk küçük bir sete dayanır.
+- **RAG doğruluğu her modelde belirgin şekilde artırdı (+45 ile +55 puan).** Basit bilgi sorularında (Q01–Q04) üç model RAG ON'da 12 cevabın 12'sini doğru verdi; RAG OFF'ta 12'nin yalnızca 2'si doğruydu. RAG OFF'ta modeller yanlış oyuncu ("Mabel Normand", "Virginia Cherrill"), yanlış prömiyer yeri ("Paris", "New York Strand") uydurdu.
+- **Tuzak sorularda RAG uydurmayı azalttı:** `gemma3:4b` ve `qwen2.5:3b` RAG ON'da 3 tuzak sorunun üçünü de reddetti. RAG OFF'ta modeller var olmayan bir "1960 bilim kurgu filmi" ve hiç yapılmamış bir "Nobel kabul konuşması" uydurdu.
+- **En zor soru Q05 (çoklu doküman sentezi):** Hiçbir model RAG ON'da doğru cevap veremedi. `gemma3:4b` ve `llama3.2:3b` soruyu cevaplamak yerine getirilen İngilizce belge metnini aynen kopyaladı; `qwen2.5:3b` "ses hiç kullanılmadı" dedi (oysa müzik ve ses efektleri vardır). Küçük modeller birden fazla parçayı birleştirmekte zorlanıyor.
+- **Uydurma kaynak yakalandı:** `llama3.2:3b` Q10'da RAG ON'da var olmayan `04_nobel_birlesik.pdf` dosyasına atıf yaptı; yeni atıf denetimi bunu *geçersiz atıf* olarak işaretledi (`gecersiz_atif` sütunu).
+- **Biçim sorunları:** `llama3.2:3b` RAG ON cevaplarında sık sık `<belgeler>` etiketini taklit ediyor; bilgi doğru olsa da cevap biçimi bozuk.
+- **Hız:** En hızlı model `qwen2.5:3b` (RAG ON ortalama 8,3 sn). `gemma3:4b`'nin RAG OFF cevapları uzun ve süslü olduğu için RAG ON'dan daha yavaş.
+- **Kısa özet:** Bu soru setinde en iyi sonuç **`gemma3:4b` + RAG ON** (%90, tuzak %100). Hız/doğruluk dengesi için **`qwen2.5:3b` + RAG ON** (%80–85, tuzak %100, ~8 sn).
+
+### 1. deneyle karşılaştırma
+İlk deneyde (aynı gün, eski soru seti) RAG ON, RAG OFF'tan daha düşük çıkmıştı (ör. `gemma3:4b`: OFF %80, ON %40). Bunun nedeni eski soruların çoğunun cevabının yüklenen PDF'lerde bulunmamasıydı: model RAG kuralına uyup "dokümanlarda yok" dediğinde Yanlış sayılıyordu. Sorular PDF içeriğine göre yeniden yazılınca RAG'ın gerçek katkısı ortaya çıktı. **Ders:** bir RAG benchmark'ı, sorulan bilginin gerçekten dokümanlarda bulunduğundan emin olacak şekilde tasarlanmalıdır. 1. deneyin ham sonuçları git geçmişinde (`d95c771` commit'i) duruyor.
 
 ## Dosya yapısı
 ```
 CineMind_AI/
   app.py                 giriş noktası, kenar çubuğu, sayfa yönlendirme
+  run_experiment.py      komut satırından çok modelli deney
   config.py              tüm ayarlar (model, chunk, renkler, yollar)
   modules/
     llm.py               Ollama sohbet çağrısı, durum kontrolü

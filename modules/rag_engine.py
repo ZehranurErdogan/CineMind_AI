@@ -44,6 +44,17 @@ def parse_citations(answer, n_chunks):
     return valid, invalid
 
 
+def find_unknown_sources(answer, chunks):
+    """
+    Cevapta adı geçen ama getirilen parçalar arasında olmayan dosya adları (uydurma kaynak).
+    Ör. model bağlamı taklit edip '(Kaynak: 04_nobel.pdf ...)' yazarsa yakalanır.
+    """
+    known = {c["source"].lower() for c in chunks}
+    named = re.findall(r"[\w\-.]+\.(?:pdf|txt)\b", answer, flags=re.IGNORECASE)
+    # Boşluk içeren dosya adlarında yalnızca son parça yakalanır: bilinen bir adın sonuyla eşleşiyorsa geçerli say
+    return sorted({n for n in named if not any(k == n.lower() or k.endswith(" " + n.lower()) for k in known)})
+
+
 def is_refusal(answer):
     norm = lambda s: re.sub(r"[^\wçğıöşü]+", " ", s.lower()).strip()
     return norm(config.NOT_FOUND_MESSAGE) in norm(answer)
@@ -116,6 +127,8 @@ def answer(question, use_rag, store=None, top_k=None, model=None, embed_model=No
 
     gen = llm.generate(messages, model=model, temperature=temperature, max_tokens=max_tokens)
     cited, invalid = parse_citations(gen["text"], len(chunks)) if use_rag else ([], [])
+    if use_rag:  # getirilmemiş bir dosyaya yapılan atıf da geçersizdir
+        invalid = invalid + find_unknown_sources(gen["text"], chunks)
     steps.append({"adim": "Cevap" + (" ve kaynak referansları" if use_rag else "") + " oluşturuldu",
                   "sure": gen["seconds"], "detay": f"{model} · {gen.get('eval_count') or '?'} token"})
 

@@ -51,9 +51,16 @@ _STOPWORDS = {
 _REFUSAL_PATTERNS = [
     "bulunmamaktadir", "bulunmuyor", "bulunmamakta", "yer almiyor", "yer almamaktadir", "bilgi yok",
     "bilgim yok", "bilmiyorum", "emin degilim", "mevcut degil", "boyle bir", "yoktur", "olmamistir",
-    "almamistir", "almadi", "kaydi yok", "bilinmiyor", "bulunamadi", "dogrulanamadi", "cekmemistir",
-    "yonetmemistir", "yonetmedi", "kazanmadi", "kazanmamistir",
+    "almamistir", "almadi", "kaydi yok", "bilinmiyor", "bilinmemektedir", "bulunamadi", "dogrulanamadi",
+    "cekmemistir", "yonetmemistir", "yonetmedi", "kazanmadi", "kazanmamistir", "haberdar degilim",
+    "ulasamadim", "sahip olmadi", "sahip olmamistir", "verilmemistir", "verilmedi", "belirtilmemis",
+    "gerceklestiremedi", "kayit yok", "kanit yok", "dair bir kayit", "herhangi bir kayit",
+    "not found", "no information", "does not contain",
 ]
+# Ret ifadesi yalnızca cevabın açılışında geçiyorsa sayılır. Uzun ve uydurma bir cevabın
+# ortasındaki tek bir "bulunmamaktadır" kelimesi cevabı doğru yapmamalı.
+_REFUSAL_WINDOW_SENTENCES = 3
+_SOFT_ENDINGS = "ktpcg"  # Türkçe ünsüz yumuşaması: müzik → müziği, kitap → kitabı
 
 
 def normalize(text):
@@ -74,7 +81,23 @@ def _term_in(term, answer_tokens, answer_text):
         return term in answer_tokens
     # Türkçe ekler için kök eşleşmesi: uzun kelimelerde ilk 5 harf yeterli
     stem = term[:5] if len(term) > 5 else term
-    return any(tok.startswith(stem) for tok in answer_tokens) or f" {term} " in f" {answer_text} "
+    stems = {stem}
+    if stem[-1] in _SOFT_ENDINGS and len(stem) >= 5:
+        stems.add(stem[:-1])  # müzik ~ müziği
+    return (any(tok.startswith(st) for tok in answer_tokens for st in stems)
+            or f" {term} " in f" {answer_text} ")
+
+
+def _opening(answer, n=_REFUSAL_WINDOW_SENTENCES):
+    """Cevabın ilk n cümlesi (normalize edilmiş)."""
+    parts = [p for p in re.split(r"[.!?…]+|\n+", str(answer)) if normalize(p)]
+    return " ".join(normalize(p) for p in parts[:n])
+
+
+def is_refusal_text(answer):
+    """Cevabın açılışında 'bilgi yok / böyle bir şey olmadı' türü bir ifade var mı?"""
+    opening = f" {_opening(answer)} "
+    return any(p in opening for p in _REFUSAL_PATTERNS)
 
 
 def is_trap(q_or_row):
@@ -97,7 +120,7 @@ def auto_score(answer, expected, alternatives="", trap=False, refusal=False):
     alts = [a for a in str(alternatives).split(";") if a.strip()]
 
     if trap:
-        if refusal or any(p in ans for p in _REFUSAL_PATTERNS):
+        if refusal or is_refusal_text(answer):
             return "Doğru", 1.0
         for alt in alts:
             terms = _key_terms(alt)
