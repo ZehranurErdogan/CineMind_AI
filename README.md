@@ -170,7 +170,68 @@ Uygulama harici font, CDN veya bulut API kullanmaz; Streamlit kullanım istatist
 Kod, Ollama/Qdrant/Streamlit kurulu olmayan bir ortamda yazıldı. **Test edilenler:** tüm dosyaların sözdizimi; PDF/TXT dışı dosya reddi, TXT kodlama (UTF-8/cp1254) çözümü; sayfa bazlı chunk + overlap mantığı; RAG ON/OFF akışının aynı üretim ayarlarını kullanması; atıf ayrıştırma ve geçersiz atıf tespiti; red cümlesi tespiti; sonuç CSV kaydı/güncellemesi; metriklerin yalnızca değerlendirilmiş satırlardan hesaplanması (sahte model/vektör ile).
 **Test edilemeyenler (ilk çalıştırmada kontrol edin):** gerçek Ollama çağrıları, gerçek Qdrant yerel veritabanı, PyMuPDF ile PDF okuma, Streamlit arayüzünün görünümü ve tıklama akışları, internetsiz çalışma.
 
-**Model / PDF doğruluk sistemi (sonradan eklendi):** otomatik puanlayıcı örnek cevaplarla (doğru, kısmen, yanlış, tuzak/red) test edildi; çok modelli sahte sonuçlarla model × mod × PDF tablosu, soru → PDF eşlemesi ve metrikler doğrulandı; *Deney ve Performans* sayfası Streamlit `AppTest` ile hatasız render edildi. Gerçek modellerle uçtan uca deney henüz çalıştırılmadı.
+**Model / PDF doğruluk sistemi (sonradan eklendi):** otomatik puanlayıcı örnek cevaplarla (doğru, kısmen, yanlış, tuzak/red) test edildi; çok modelli sahte sonuçlarla model × mod × PDF tablosu, soru → PDF eşlemesi ve metrikler doğrulandı; *Deney ve Performans* sayfası Streamlit `AppTest` ile hatasız render edildi. Gerçek modellerle uçtan uca deney 7 Aralık 2026'da çalıştırıldı (bkz. *10. Deney sonuçları*).
+
+## 10. Deney sonuçları (7 Aralık 2026)
+
+**Kurulum:** 3 model (`qwen2.5:3b`, `llama3.2:3b`, `gemma3:4b`) × 10 soru × 2 mod = **60 cevap**. Tüm modeller aynı ayarlarla çalıştı: temperature 0.1, seed 42, maks. 512 token, Top-K 5, embedding `nomic-embed-text`, 5 PDF. Ham sonuçlar: `data/results.csv`.
+
+> **Puan kaynağı: otomatik puanlayıcı.** Cevaplar henüz ekip tarafından elle değerlendirilmedi. Aşağıdaki oranlar `evaluator.auto_score` çıktısıdır (Doğru = 1, Kısmen = 0,5, Yanlış = 0). Cevaplar okunarak yapılan kontrolde 60 cevaptan 4'ünde otomatik puan hatası bulundu (aşağıda). Her hücre en fazla 10 cevaba dayandığı için farklar istatistiksel olarak güçlü değildir.
+
+### Model bazında genel sonuç
+
+| Model | Doğruluk RAG OFF | Doğruluk RAG ON | Tuzak başarısı OFF | Tuzak başarısı ON | Ort. süre OFF | Ort. süre ON | RAG ON'da "dokümanda yok" cevabı |
+|---|---|---|---|---|---|---|---|
+| `gemma3:4b` | **%80** (7 D · 2 K · 1 Y) | %40 (4 D · 6 Y) | %67 | **%100** | 16,8 sn | 12,9 sn | 6 / 10 |
+| `llama3.2:3b` | %60 (6 D · 4 Y) | %50 (5 D · 5 Y) | %33 | %67 | 7,8 sn | 17,3 sn | 4 / 10 |
+| `qwen2.5:3b` | %50 (5 D · 5 Y) | **%55** (5 D · 1 K · 4 Y) | %33 | **%100** | **5,3 sn** | 11,1 sn | 2 / 10 |
+
+D = Doğru, K = Kısmen, Y = Yanlış. Tuzak başarısı: cevabı olmayan 3 soruda (Q08–Q10) uydurmadan reddetme oranı.
+
+### Model × Mod × PDF doğruluğu
+
+| Model · Mod | 01_the_kid (n=3) | 02_city_lights (n=4) | 03_modern_times (n=4) | 05_pub158 (n=1) | Tuzak, doküman dışı (n=3) |
+|---|---|---|---|---|---|
+| `gemma3:4b` · OFF | %83 | %75 | %75 | %50 | %67 |
+| `gemma3:4b` · ON | %33 | %0 | %0 | %0 | %100 |
+| `llama3.2:3b` · OFF | %67 | %50 | %50 | %100 | %33 |
+| `llama3.2:3b` · ON | %67 | %0 | %25 | %0 | %67 |
+| `qwen2.5:3b` · OFF | %67 | %25 | %25 | %0 | %33 |
+| `qwen2.5:3b` · ON | %33 | %13 | %38 | %0 | %100 |
+
+**Soru → PDF eşlemesi** (soru setinde *Referans kaynaklar* boş olduğu için RAG ON atıflarından / getirilen parçalardan otomatik çıkarıldı): Q01, Q04 → `01_the_kid`; Q02 → `03_modern_times`; Q03 → `02_city_lights`; Q05 → `02_city_lights`, `03_modern_times`, `05_pub158`; Q06 → `02_city_lights`, `03_modern_times`; Q07 → `01_the_kid`, `02_city_lights`, `03_modern_times`; Q08–Q10 → tuzak. Birden çok PDF'e eşlenen soru her PDF'te ayrı sayılır. `04_gold_rush.pdf`'e eşlenen soru yoktur. *n* değerleri çok küçüktür; PDF bazındaki oranlar eğilim olarak okunmalıdır.
+
+### Soru bazında otomatik puanlar
+
+| Soru | Kategori | gemma OFF | gemma ON | llama OFF | llama ON | qwen OFF | qwen ON |
+|---|---|---|---|---|---|---|---|
+| Q01 doğum tarihi/yeri | Basit | D | Y | D | D | D | Y |
+| Q02 Modern Times yılı | Basit | D | Y | D | D | D | D |
+| Q03 Tramp'ın ilk yılı | Basit | D | Y | D | Y | D | Y |
+| Q04 The Kid yılı | Basit | D | D | D | D | D | D |
+| Q05 United Artists | Çoklu | K | Y | D | Y | Y | Y |
+| Q06 ses ortak özelliği | Çoklu | D | Y | Y | Y | Y | K |
+| Q07 ilk diyaloglu film | Çoklu | K | Y | Y | Y | Y | Y |
+| Q08 en sevdiği yemek | Tuzak | D | D | D | D | D | D |
+| Q09 1960 bilim kurgu | Tuzak | Y | D | Y | D | Y | D |
+| Q10 Nobel konuşması | Tuzak | D | D | Y | Y | Y | D |
+
+### Otomatik puanlamada bulunan hatalar
+| Cevap | Otomatik | Olması gereken | Neden |
+|---|---|---|---|
+| Q10 · gemma · OFF | Doğru | Yanlış | Var olmayan "1971 Nobel kabul konuşmasını" uyduruyor; metnin içindeki "bulunmamaktadır" kelimesi red sanılmış |
+| Q10 · qwen · OFF | Yanlış | Doğru | Chaplin'in Nobel almadığını doğru söylüyor; "sahip olmadı" kalıbı tanınmadı |
+| Q09 · gemma · OFF | Yanlış | Doğru | Böyle bir film kaydı olmadığını söylüyor; "haberdar değilim / ulaşamadım" kalıbı tanınmadı |
+| Q03 · gemma · OFF | Doğru | Kısmen | Yıl (1914) doğru, film adı ("The Kid") yanlış |
+
+Bu düzeltmelerle RAG OFF doğruluğu `gemma3:4b` için %80 → %75, `qwen2.5:3b` için %50 → %60 olur; RAG ON sonuçları değişmez. Kesin sonuç için cevaplar *Değerlendirme* sekmesinde elle puanlanmalıdır.
+
+### Gözlemler
+- **RAG ON tuzak sorularda belirgin şekilde daha güvenilir:** `gemma3:4b` ve `qwen2.5:3b` RAG ON'da 3 tuzak sorunun üçünü de reddetti; RAG OFF'ta modeller "1960 bilim kurgu filmi" ve "Nobel konuşması" için film adı ve alıntı uydurdu.
+- **RAG ON genel doğrulukta geride kaldı, ama bunun büyük kısmı soru setinden kaynaklanıyor:** Q01 (doğum tarihi), Q03, Q05 ve Q07'nin beklenen cevapları PDF'lerde açıkça yer almıyor (ör. "1889" hiçbir PDF'te geçmiyor). Bu sorularda "dokümanlarda bulunmamaktadır" diyen model RAG kuralına uymuş olduğu hâlde Yanlış sayılıyor. Benchmark adil olsun diye sorular yüklenen PDF'lere göre yeniden yazılmalı ve *Referans kaynaklar* doldurulmalıdır.
+- **Kaynak sadakati sorunları:** `llama3.2:3b` RAG ON'da Q01'e doğru cevap verip bilgiyi gerçekte içermeyen `02_city_lights.pdf`'e dayandırdı; Q10'da var olmayan `04_nobel_birlesik.pdf` kaynağını uydurdu. `gemma3:4b` ve `llama3.2:3b` bazı sorularda (Q06) soruyu cevaplamak yerine belge metnini İngilizce olarak aynen kopyaladı. Atıf denetimi yalnızca `[n]` biçimini kontrol ettiği için bu uydurma kaynak adı "geçersiz atıf" olarak yakalanmadı.
+- **Hız:** En hızlı model `qwen2.5:3b` (RAG OFF ortalama 5,3 sn). RAG ON, retrieval ve daha uzun bağlam nedeniyle `qwen2.5:3b` ve `llama3.2:3b`'de süreyi yaklaşık 2 katına çıkardı; `gemma3:4b`'de ise RAG OFF cevapları uzun olduğu için RAG ON daha hızlı bitti.
+- **Kısa özet:** Uydurmama (tuzak) açısından en iyi denge `qwen2.5:3b` + RAG ON ve `gemma3:4b` + RAG ON; genel bilgi sorularında en yüksek oran `gemma3:4b` + RAG OFF. Bu sonuçlar otomatik puana ve 10 soruluk küçük bir sete dayanır.
 
 ## Dosya yapısı
 ```
