@@ -1,0 +1,18 @@
+[theme]
+base = "dark"
+primaryColor = "#D4B477"
+backgroundColor = "#111318"
+secondaryBackgroundColor = "#1C2028"
+textColor = "#F3EEE4"
+font = "sans serif"
+
+[server]
+headless = false
+maxUploadSize = 200
+
+[browser]
+# Çevrim dışı çalışma: kullanım istatistiği gönderme
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"

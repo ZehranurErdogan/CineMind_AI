@@ -1,0 +1,7 @@
+# Test edilen API'lerle uyumlu sürüm aralıkları (Python 3.11 veya 3.12 önerilir)
+streamlit>=1.40,<1.50
+ollama>=0.4,<1.0
+qdrant-client>=1.10,<2.0
+pymupdf>=1.24
+pandas>=2.0
+plotly>=5.20

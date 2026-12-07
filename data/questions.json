@@ -1,0 +1,12 @@
+[
+  {"id": "Q01", "kategori": "Basit bilgi", "soru": "Charlie Chaplin hangi tarihte ve hangi şehirde doğdu?", "beklenen_cevap": "16 Nisan 1889, Londra", "alternatifler": "1889; Londra, İngiltere", "referans_kaynaklar": ""},
+  {"id": "Q02", "kategori": "Basit bilgi", "soru": "Modern Times filmi hangi yıl gösterime girdi?", "beklenen_cevap": "1936", "alternatifler": "", "referans_kaynaklar": ""},
+  {"id": "Q03", "kategori": "Basit bilgi", "soru": "Tramp (Şarlo) karakteri ilk kez hangi yıl perdeye çıktı?", "beklenen_cevap": "1914", "alternatifler": "Kid Auto Races at Venice; Mabel's Strange Predicament", "referans_kaynaklar": ""},
+  {"id": "Q04", "kategori": "Basit bilgi", "soru": "The Kid filmi hangi yıl gösterime girdi?", "beklenen_cevap": "1921", "alternatifler": "", "referans_kaynaklar": ""},
+  {"id": "Q05", "kategori": "Çoklu doküman", "soru": "Chaplin United Artists şirketini hangi yıl ve kimlerle birlikte kurdu?", "beklenen_cevap": "1919; Mary Pickford, Douglas Fairbanks ve D. W. Griffith ile", "alternatifler": "", "referans_kaynaklar": ""},
+  {"id": "Q06", "kategori": "Çoklu doküman", "soru": "City Lights ve Modern Times filmlerinin ses açısından ortak özelliği nedir?", "beklenen_cevap": "İkisi de sesli sinema döneminde çekildiği halde büyük ölçüde diyalogsuz/sessiz film olarak yapıldı (müzik ve ses efektleri var).", "alternatifler": "", "referans_kaynaklar": ""},
+  {"id": "Q07", "kategori": "Çoklu doküman", "soru": "Chaplin'in ilk tam diyaloglu filmi hangisidir ve neyi hicveder?", "beklenen_cevap": "The Great Dictator (1940); Hitler'i ve faşizmi hicveder.", "alternatifler": "Büyük Diktatör", "referans_kaynaklar": ""},
+  {"id": "Q08", "kategori": "Tuzak", "soru": "Charlie Chaplin'in en sevdiği yemek neydi?", "beklenen_cevap": "Bu bilgi sağlanan dokümanlarda bulunmamaktadır.", "alternatifler": "", "referans_kaynaklar": ""},
+  {"id": "Q09", "kategori": "Tuzak", "soru": "Chaplin'in 1960'ta yönettiği bilim kurgu filminin adı nedir?", "beklenen_cevap": "Bu bilgi sağlanan dokümanlarda bulunmamaktadır.", "alternatifler": "Böyle bir film yoktur.", "referans_kaynaklar": ""},
+  {"id": "Q10", "kategori": "Tuzak", "soru": "Chaplin Nobel Barış Ödülü kabul konuşmasında ne söyledi?", "beklenen_cevap": "Bu bilgi sağlanan dokümanlarda bulunmamaktadır.", "alternatifler": "Chaplin Nobel Barış Ödülü almamıştır.", "referans_kaynaklar": ""}
+]

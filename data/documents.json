@@ -1,0 +1,62 @@
+[
+  {
+    "hash": "84562c795afd0ed1e63f9139b0515cb4091207ec916b38771983c715c7149b27",
+    "filename": "01_the_kid.pdf",
+    "type": "PDF",
+    "pages": 2,
+    "chunks": 8,
+    "chunk_size": 200,
+    "overlap": 40,
+    "embed_model": "nomic-embed-text",
+    "indexed_at": "2026-12-01 15:18",
+    "stored_name": "01_the_kid.pdf"
+  },
+  {
+    "hash": "a3992aceda9c0e5d4dd07ce72a4bad3fa37006b6fc3257212fc04d4141f30f5e",
+    "filename": "02_city_lights.pdf",
+    "type": "PDF",
+    "pages": 2,
+    "chunks": 9,
+    "chunk_size": 200,
+    "overlap": 40,
+    "embed_model": "nomic-embed-text",
+    "indexed_at": "2026-12-01 15:18",
+    "stored_name": "02_city_lights.pdf"
+  },
+  {
+    "hash": "04fc1442331785deb4cc971d49044d338969b1308aa5dc6053a67a706034b512",
+    "filename": "03_modern_times.pdf",
+    "type": "PDF",
+    "pages": 2,
+    "chunks": 9,
+    "chunk_size": 200,
+    "overlap": 40,
+    "embed_model": "nomic-embed-text",
+    "indexed_at": "2026-12-01 15:18",
+    "stored_name": "03_modern_times.pdf"
+  },
+  {
+    "hash": "a404752a72913a03f8c050dd1db8faba25ec6c71db1876ca9577d3df1670c695",
+    "filename": "04_gold_rush.pdf",
+    "type": "PDF",
+    "pages": 2,
+    "chunks": 10,
+    "chunk_size": 200,
+    "overlap": 40,
+    "embed_model": "nomic-embed-text",
+    "indexed_at": "2026-12-01 15:18",
+    "stored_name": "04_gold_rush.pdf"
+  },
+  {
+    "hash": "493eda3171927f301f4ebbcb09821115eb7bd413255e074fd0a13e39c1e2aa96",
+    "filename": "05_pub158.final_version_sept_2013.pdf",
+    "type": "PDF",
+    "pages": 72,
+    "chunks": 218,
+    "chunk_size": 200,
+    "overlap": 40,
+    "embed_model": "nomic-embed-text",
+    "indexed_at": "2026-12-01 15:19",
+    "stored_name": "05_pub158.final_version_sept_2013.pdf"
+  }
+]
